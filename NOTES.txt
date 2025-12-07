@@ -1,0 +1,82 @@
+NOTES
+
+In any terminal:
+cd "/Volumes/T7/VibeCoding/DATASET BUILDER" (optional, keeps paths relative to the project).
+conda activate dataset_builder
+If your shell doesn’t know conda yet (fresh terminal), first run 
+
+source /opt/anaconda3/bin/activate 
+
+and then 
+
+conda activate dataset_builder
+
+
+Verify you’re inside by checking the prompt (should show (dataset_builder)) or running python -c "import torch; print(torch.__version__)".
+
+
+cd "/Volumes/T7/VibeCoding/DATASET BUILDER" && source /opt/anaconda3/bin/activate dataset_builder && python -m pipeline.cli extract --help
+
+
+Frame Extraction command
+cd "/Volumes/T7/VibeCoding/DATASET BUILDER"
+
+python -m pipeline.cli extract /Volumes/T7/DATASETs/videos/test.webm \
+  --interval 3 \
+  --output-dir data/frames \
+  --video-id test \
+  --manifest data/manifests/test-frames.parquet \
+  --overwrite
+
+Burst extraction (keeps sharpest of each 6-frame burst):
+python -m pipeline.cli extract-burst /Volumes/T7/DATASETs/videos/test.webm \
+  --interval 3 \
+  --burst-size 6 \
+  --output-dir data/frames \
+  --manifest data/manifests/test-frames.parquet
+
+
+Embedding command:
+conda activate dataset_builder
+cd "/Volumes/T7/VibeCoding/DATASET BUILDER"
+
+python -m pipeline.cli embed data/manifests/test-frames.parquet \
+  --output data/manifests/test-embeddings.parquet \
+  --embeddings-path data/embeddings/test-dinov2.npy \
+  --batch-size 128 \
+  --precision float16 \
+  --device mps
+
+Filter low-quality frames (optional):
+python -m pipeline.cli filter data/manifests/test-frames.parquet \
+  --output data/manifests/test-frames-filtered.parquet
+
+Clustering command:
+python -m pipeline.cli cluster data/manifests/test-embeddings.parquet \
+  --output data/manifests/test-clusters.parquet \
+  --threshold 0.85 \
+  --top-k 50
+
+Charm ranking command (requires Charm-tokenizer and local checkpoint):
+PYTHONPATH="/Users/xwave/Library/Python/3.10/lib/python/site-packages" \
+python -m pipeline.cli rank data/manifests/test-clusters.parquet \
+  --output data/manifests/test-scores-charm.parquet \
+  --scorer charm \
+  --charm-checkpoint models/Ava_large_charm.pth \
+  --charm-dataset ava \
+  --charm-backbone facebook/dinov2-large \
+  --charm-patch-selection frequency \
+  --device mps
+
+Selection/export command:
+python -m pipeline.cli select data/manifests/test-scores-charm.parquet \
+  --output data/manifests/test-selected-charm.parquet \
+  --export-dir data/exports/test_charm \
+  --per-cluster 1
+
+Guided end-to-end run:
+python -m pipeline.cli run-wizard
+
+Cleanup command (remove non-selected frames/embeddings):
+python -m pipeline.cli cleanup <video_id> \
+  --dry-run        # optional preview
