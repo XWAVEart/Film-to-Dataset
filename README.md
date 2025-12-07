@@ -106,7 +106,7 @@ python -m pipeline.cli select data/manifests/my_movie-scores-charm.parquet \
   --output data/manifests/my_movie-selected.parquet
 
 # 7. Cleanup (optional)
-python -m pipeline.cli.cleanup my_movie --keep-embeddings
+python -m pipeline.cli cleanup my_movie --keep-embeddings
 ```
 
 ## 📁 Project Structure
